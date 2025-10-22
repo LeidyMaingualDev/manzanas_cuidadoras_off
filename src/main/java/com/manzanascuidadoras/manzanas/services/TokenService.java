@@ -10,9 +10,7 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-/**
- * Servicio encargado de la generación, validación y decodificación de tokens JWT.
- */
+
 @Service
 public class TokenService {
 
@@ -41,24 +39,14 @@ public class TokenService {
                 .sign(Algorithm.HMAC256(secretKey));      // firma con HMAC256 + secretKey
     }
 
-    /**
-     * Valida que el token esté correctamente firmado y no esté expirado.
-     *
-     * @param token JWT recibido en la request
-     * @return DecodedJWT con el contenido del token
-     */
+
     public DecodedJWT validateToken(String token) {
         return JWT.require(Algorithm.HMAC256(secretKey))
                 .build()
                 .verify(token);
     }
 
-    /**
-     * Extrae el email (subject) de un token válido.
-     *
-     * @param token JWT válido
-     * @return email del usuario
-     */
+
     public String getEmailFromToken(String token) {
         return validateToken(token).getSubject();
     }

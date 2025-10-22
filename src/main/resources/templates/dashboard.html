@@ -1,0 +1,145 @@
+: <!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Administrador</title>
+  <link rel="stylesheet" href="../static/css/styles.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <img src="../static/img/manzanaC.png" alt="Logo Manzanas del Cuidado">
+        <h2>Manzanas<br>del Cuidado</h2>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="dashboard.html" class="active">Dashboard</a></li>
+          <li><a href="municipios.html">Municipios</a></li>
+          <li><a href="manzanas.html">Manzanas del Cuidado</a></li>
+          <li><a href="">Servicios</a></li>
+          <li><a href="#">Establecimientos</a></li>
+          <li><a href="#">Mujeres cuidadoras</a></li>
+          <li><a href="#">Propuestas de asistencia</a></li>
+          <li><a href="#">Reportes</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <!-- Header -->
+      <header class="header">
+        <h1>Dashboard</h1>
+        <div class="logo_admin">
+          <img src="../static/img/admin.png" alt="Admin">
+          <span id="nombreAdmin">Admin</span>
+        </div>
+      </header>
+
+      <!-- Cards -->
+      <section class="cards">
+        <div class="card">
+          <h2 id="card-municipios">0</h2>
+          <p>Municipios</p>
+        </div>
+        <div class="card">
+          <h2 id="card-manzanas">0</h2>
+          <p>Manzanas del cuidado</p>
+        </div>
+        <div class="card">
+          <h2 id="card-servicios">0</h2>
+          <p>Servicios</p>
+        </div>
+        <div class="card">
+          <h2 id="card-cuidadoras">0</h2>
+          <p>Mujeres cuidadoras</p>
+        </div>
+      </section>
+
+      <!-- Map & Chart -->
+      <section class="charts">
+        <div class="mapa">
+          <h3>Ubicación de las manzanas</h3>
+          <div class="map-placeholder">Mapa</div>
+        </div>
+        <div class="grafica">
+          <h3>Cuidadoras por servicio</h3>
+          <canvas id="cuidadorasChart"></canvas>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  async function cargarDashboard() {
+    try {
+      const token = localStorage.getItem("token");
+      const nombres = localStorage.getItem("nombres") || "Admin";
+
+      if (!token) {
+        alert("⚠️ No tienes sesión activa, inicia sesión primero");
+        window.location.href = "login.html";
+        return;
+      }
+
+      document.getElementById("nombreAdmin").textContent = nombres;
+
+      const response = await fetch("http://localhost:8080/admin/dashboard", {
+        headers: {
+          "Authorization": "Bearer " + token
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error("Error al obtener datos del backend");
+      }
+
+      const data = await response.json();
+      console.log("📦 Datos recibidos del backend:", data);
+
+      // Mostrar los valores en las tarjetas
+      document.getElementById("card-municipios").textContent = data.municipios;
+      document.getElementById("card-manzanas").textContent = data.manzanas;
+      document.getElementById("card-servicios").textContent = data.servicios;
+      document.getElementById("card-cuidadoras").textContent = data.cuidadoras;
+
+      // Dibujar gráfica con Chart.js
+      const ctx = document.getElementById("cuidadorasChart").getContext("2d");
+      new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: data.cuidadorasPorServicio.map(item => item.servicio),
+          datasets: [{
+            label: "Número de cuidadoras",
+            data: data.cuidadorasPorServicio.map(item => item.total),
+            backgroundColor: "rgba(75, 192, 192, 0.6)"
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+    } catch (error) {
+      console.error("❌ Error cargando el dashboard:", error);
+      alert("No se pudo cargar el dashboard");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", cargarDashboard);
+</script>
+
+
+</body>
+
+</html>

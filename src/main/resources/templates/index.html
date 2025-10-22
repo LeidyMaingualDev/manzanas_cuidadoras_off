@@ -28,42 +28,55 @@
     </div>
   </div>
 
+
   <script>
-    const form = document.getElementById("loginForm");
+  const form = document.getElementById("loginForm");
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault(); // evitar recargar la página
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); // evitar recargar la página
 
-      const email = document.getElementById("email").value;
-      const password = document.getElementById("password").value;
+    const email = document.getElementById("email").value;
+    const password = document.getElementById("password").value;
 
-      try {
-        const response = await fetch("http://localhost:8080/auth/login", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ email, password })
-        });
+    try {
+      const response = await fetch("http://localhost:8080/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ email, password })
+      });
 
-        if (!response.ok) {
-          throw new Error("Error en las credenciales");
-        }
-
-        const data = await response.json();
-
-        // Guardamos el token en localStorage
-        localStorage.setItem("token", data.token);
-
-        alert("Login exitoso ✅ Bienvenida " + data.nombres);
-
-        // Redirigir al perfil o dashboard
-        window.location.href = "/profile.html"; 
-
-      } catch (error) {
-        alert("❌ " + error.message);
+      if (!response.ok) {
+        throw new Error("Error en las credenciales ❌");
       }
-    });
-  </script>
+
+      const data = await response.json();
+
+      // Guardamos datos importantes en localStorage
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("email", data.email);
+      localStorage.setItem("nombres", data.nombres);
+      localStorage.setItem("apellidos", data.apellidos);
+      localStorage.setItem("role", data.role);
+
+      alert("✅ Login exitoso. Bienvenida " + data.nombres);
+
+      // Redirigir según rol
+      if (data.role === "ADMIN") {
+        window.location.href = "dashboard.html";
+      } else if (data.role === "CUIDADORA") {
+        window.location.href = "cuidadora.html";
+      } else if (data.role === "COORDINADOR") {
+        window.location.href = "coordinador.html";
+      } else {
+        window.location.href = "profile.html";
+      }
+
+    } catch (error) {
+      alert("❌ " + error.message);
+    }
+  });
+</script>
 </body>
 </html>

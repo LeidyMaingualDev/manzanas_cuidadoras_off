@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestión de Municipios - Manzanas del Cuidado</title>
+  <link rel="stylesheet" href="../static/css/styles.css">
+</head>
+
+<body>
+  <div class="container">
+    <aside class="sidebar">
+      <div class="logo">
+        <img src="../static/img/manzanaC.png" alt="Logo Manzanas del Cuidado">
+        <h2>Manzanas<br>del Cuidado</h2>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="dashboard.html">Dashboard</a></li>
+          <li><a href="municipios.html" class="active">Municipios</a></li>
+          <li><a href="manzanas.html">Manzanas del Cuidado</a></li>
+          <li><a href="#">Servicios</a></li>
+          <li><a href="#">Establecimientos</a></li>
+          <li><a href="#">Mujeres cuidadoras</a></li>
+          <li><a href="#">Propuestas de asistencia</a></li>
+          <li><a href="#">Reportes</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <div class="header">
+        <h1>Gestión de Municipios</h1>
+        <button id="btnAbrirModal">➕ Nuevo Municipio</button>
+        <button id="btnLogout">Cerrar sesión</button>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tablaMunicipios"></tbody>
+      </table>
+    </div>
+
+    <!-- Modal -->
+    <div id="modalMunicipios" class="modal">
+      <div class="modal-content">
+        <h3 id="modalTitulo">Agregar Municipio</h3>
+
+        <div class="form-group">
+          <label for="codigo">Código:</label>
+          <input type="text" id="codigo" />
+        </div>
+
+        <div class="form-group">
+          <label for="nombre">Nombre:</label>
+          <input type="text" id="nombre" />
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnCerrarModal">Cancelar</button>
+          <button id="btnGuardar">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("⚠️ No tienes sesión activa.");
+        window.location.href = "index.html";
+        return;
+      }
+
+      const API_MUNICIPIOS = "http://localhost:8080/municipios";
+
+      const tabla = document.getElementById("tablaMunicipios");
+      const modal = document.getElementById("modalMunicipios");
+      const btnAbrir = document.getElementById("btnAbrirModal");
+      const btnCerrar = document.getElementById("btnCerrarModal");
+      const btnGuardar = document.getElementById("btnGuardar");
+
+      let editandoId = null;
+
+      // 🔹 Cargar Municipios
+      async function cargarMunicipios() {
+        try {
+          const resp = await fetch(API_MUNICIPIOS, {
+            headers: { "Authorization": "Bearer " + token }
+          });
+
+          if (!resp.ok) throw new Error("Error al obtener municipios");
+
+          const data = await resp.json();
+          tabla.innerHTML = "";
+
+          if (data.length === 0) {
+            tabla.innerHTML = `<tr><td colspan="4">No hay municipios registrados</td></tr>`;
+            return;
+          }
+
+          data.forEach(m => {
+            tabla.innerHTML += `
+              <tr>
+                <td>${m.id}</td>
+                <td>${m.codigo}</td>
+                <td>${m.nombre}</td>
+                <td>
+                  <button class="btn-editar" data-id="${m.id}">✏️ Editar</button>
+                  <button class="btn-eliminar" data-id="${m.id}">🗑️ Eliminar</button>
+                </td>
+              </tr>`;
+          });
+
+          agregarEventosTabla();
+        } catch (error) {
+          console.error(error);
+          alert("❌ Error al cargar municipios.");
+        }
+      }
+
+      // 🔹 Agregar eventos a botones de la tabla
+      function agregarEventosTabla() {
+        document.querySelectorAll(".btn-editar").forEach(btn => {
+          btn.addEventListener("click", async e => {
+            const id = e.target.dataset.id;
+            const resp = await fetch(`${API_MUNICIPIOS}/${id}`, {
+              headers: { "Authorization": "Bearer " + token }
+            });
+            const m = await resp.json();
+
+            editandoId = id;
+            document.getElementById("codigo").value = m.codigo;
+            document.getElementById("nombre").value = m.nombre;
+            document.getElementById("modalTitulo").textContent = "Editar Municipio";
+            modal.style.display = "flex";
+          });
+        });
+
+        document.querySelectorAll(".btn-eliminar").forEach(btn => {
+          btn.addEventListener("click", async e => {
+            const id = e.target.dataset.id;
+            if (confirm("¿Seguro que deseas eliminar este municipio?")) {
+              const resp = await fetch(`${API_MUNICIPIOS}/${id}`, {
+                method: "DELETE",
+                headers: { "Authorization": "Bearer " + token }
+              });
+              if (resp.ok) {
+                alert("✅ Municipio eliminado");
+                cargarMunicipios();
+              } else {
+                alert("❌ Error al eliminar municipio");
+              }
+            }
+          });
+        });
+      }
+
+      // 🔹 Abrir modal
+      btnAbrir.addEventListener("click", () => {
+        editandoId = null;
+        document.getElementById("codigo").value = "";
+        document.getElementById("nombre").value = "";
+        document.getElementById("modalTitulo").textContent = "Agregar Municipio";
+        modal.style.display = "flex";
+      });
+
+      // 🔹 Cerrar modal
+      btnCerrar.addEventListener("click", () => modal.style.display = "none");
+
+      // 🔹 Guardar (crear o editar)
+      btnGuardar.addEventListener("click", async () => {
+        const codigo = document.getElementById("codigo").value.trim();
+        const nombre = document.getElementById("nombre").value.trim();
+
+        if (!codigo || !nombre) {
+          alert("Completa todos los campos");
+          return;
+        }
+
+        const metodo = editandoId ? "PUT" : "POST";
+        const url = editandoId ? `${API_MUNICIPIOS}/${editandoId}` : API_MUNICIPIOS;
+
+        const resp = await fetch(url, {
+          method: metodo,
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify({ codigo, nombre })
+        });
+
+        if (resp.ok) {
+          alert(editandoId ? "✅ Municipio actualizado" : "✅ Municipio agregado");
+          modal.style.display = "none";
+          cargarMunicipios();
+        } else {
+          alert("❌ Error al guardar municipio");
+        }
+      });
+
+      // 🔹 Cerrar sesión
+      document.getElementById("btnLogout").addEventListener("click", () => {
+        localStorage.removeItem("token");
+        window.location.href = "index.html";
+      });
+
+      // Inicialización
+      await cargarMunicipios();
+    });
+  </script>
+</body>
+
+</html>

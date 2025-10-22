@@ -62,47 +62,49 @@
   </div>
 
   <script>
-    const form = document.getElementById("registerForm");
+  const form = document.getElementById("registerForm");
 
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-      const data = {
-        email: document.getElementById("email").value,
-        password: document.getElementById("password").value,
-        tipoDocumento: document.getElementById("tipoDocumento").value,
-        documento: document.getElementById("documento").value,
-        nombres: document.getElementById("nombres").value,
-        apellidos: document.getElementById("apellidos").value,
-        telefono: document.getElementById("telefono").value,
-        ciudad: document.getElementById("ciudad").value,
-        direccion: document.getElementById("direccion").value,
-        ocupacion: document.getElementById("ocupacion").value,
-        role: document.getElementById("role").value
-      };
+    const data = {
+      email: document.getElementById("email").value,
+      password: document.getElementById("password").value,
+      tipoDocumento: document.getElementById("tipoDocumento").value,
+      documento: document.getElementById("documento").value,
+      nombres: document.getElementById("nombres").value,
+      apellidos: document.getElementById("apellidos").value,
+      telefono: document.getElementById("telefono").value,
+      ciudad: document.getElementById("ciudad").value,
+      direccion: document.getElementById("direccion").value,
+      ocupacion: document.getElementById("ocupacion").value,
+      role: document.getElementById("role").value
+    };
 
-      try {
-        const response = await fetch("http://localhost:8080/auth/register", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(data)
-        });
+    try {
+      const response = await fetch("http://localhost:8080/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+      });
 
-        if (!response.ok) {
-          throw new Error("Error al registrarse ❌");
-        }
-
-        const user = await response.json();
-
-        alert("✅ Registro exitoso, ahora inicia sesión: " + user.nombres);
-        window.location.href = "login.html";
-
-      } catch (error) {
-        alert(error.message);
+      if (!response.ok) {
+        throw new Error("Error al registrarse ❌");
       }
-    });
-  </script>
+
+      const user = await response.json();
+
+      alert("✅ Registro exitoso, ahora inicia sesión: " + user.nombres);
+
+      // después de registrarse siempre redirige a login
+      window.location.href = "login.html";
+
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+</script>
 </body>
 </html>

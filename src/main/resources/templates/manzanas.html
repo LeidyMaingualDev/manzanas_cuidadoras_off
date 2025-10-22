@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de Manzanas del Cuidado</title>
+  <link rel="stylesheet" href="../static/css/styles.css">
+</head>
+
+<body>
+  <div class="container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">
+        <img src="../static/img/manzanaC.png" alt="Logo Manzanas del Cuidado">
+        <h2>Manzanas<br>del Cuidado</h2>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="dashboard.html">Dashboard</a></li>
+          <li><a href="municipios.html">Municipios</a></li>
+          <li><a href="manzanas.html" class="active">Manzanas del Cuidado</a></li>
+          <li><a href="#">Servicios</a></li>
+          <li><a href="#">Establecimientos</a></li>
+          <li><a href="#">Mujeres cuidadoras</a></li>
+          <li><a href="#">Propuestas de asistencia</a></li>
+          <li><a href="#">Reportes</a></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- Main -->
+    <div class="main">
+      <div class="header">
+        <h1>Gestión de Manzanas del Cuidado</h1>
+        <div class="acciones">
+          <button id="btnAbrirModal">➕ Nueva Manzana</button>
+          <button id="btnLogout">Cerrar sesión</button>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Código</th>
+            <th>Nombre</th>
+            <th>Localidad</th>
+            <th>Dirección</th>
+            <th>Municipio</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="tablaManzanas"></tbody>
+      </table>
+    </div>
+
+    <!-- Modal -->
+    <div id="modalManzanas" class="modal">
+      <div class="modal-content">
+        <h3 id="modalTitulo">Agregar Manzana</h3>
+
+        <div class="form-group">
+          <label for="codigo">Código:</label>
+          <input type="text" id="codigo">
+        </div>
+        <div class="form-group">
+          <label for="nombre">Nombre:</label>
+          <input type="text" id="nombre">
+        </div>
+        <div class="form-group">
+          <label for="localidad">Localidad:</label>
+          <input type="text" id="localidad">
+        </div>
+        <div class="form-group">
+          <label for="direccion">Dirección:</label>
+          <input type="text" id="direccion">
+        </div>
+        <div class="form-group">
+          <label for="municipioSelect">Municipio:</label>
+          <select id="municipioSelect">
+            <option value="">Seleccione un municipio</option>
+          </select>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnCerrarModal">Cancelar</button>
+          <button id="btnGuardar">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", async () => {
+    const token = localStorage.getItem("token");
+    if (!token) {
+      alert("⚠️ No tienes sesión activa.");
+      window.location.href = "index.html";
+      return;
+    }
+
+    const API_URL = "http://localhost:8080/manzanas";
+    const API_MUNICIPIOS = "http://localhost:8080/municipios";
+
+    const tabla = document.getElementById("tablaManzanas");
+    const modal = document.getElementById("modalManzanas");
+    const btnAbrir = document.getElementById("btnAbrirModal");
+    const btnCerrar = document.getElementById("btnCerrarModal");
+    const btnGuardar = document.getElementById("btnGuardar");
+    const selectMunicipios = document.getElementById("municipioSelect");
+
+    let municipios = [];
+    let editandoId = null;
+
+    // 🟦 Cargar municipios en el select
+    async function cargarMunicipios() {
+      const resp = await fetch(API_MUNICIPIOS, {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      municipios = await resp.json();
+      selectMunicipios.innerHTML = `<option value="">Seleccione un municipio</option>`;
+      municipios.forEach(m => {
+        const option = document.createElement("option");
+        option.value = m.id;
+        option.textContent = m.nombre;
+        selectMunicipios.appendChild(option);
+      });
+    }
+
+    // 🟩 Abrir modal
+    btnAbrir.addEventListener("click", () => {
+      editandoId = null;
+      document.getElementById("codigo").value = "";
+      document.getElementById("nombre").value = "";
+      document.getElementById("localidad").value = "";
+      document.getElementById("direccion").value = "";
+      selectMunicipios.value = "";
+      document.getElementById("modalTitulo").textContent = "Agregar Manzana";
+      modal.style.display = "flex";
+    });
+
+    // 🟥 Cerrar modal
+    btnCerrar.addEventListener("click", () => modal.style.display = "none");
+
+    // 🟨 Cargar manzanas
+    async function cargarManzanas() {
+      const resp = await fetch(API_URL, {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      const data = await resp.json();
+      tabla.innerHTML = "";
+
+      if (data.length === 0) {
+        tabla.innerHTML = `<tr><td colspan="7">No hay manzanas registradas</td></tr>`;
+        return;
+      }
+
+      data.forEach(m => {
+        const municipioNombre = municipios.find(mu => mu.id === m.municipioId)?.nombre || "—";
+        tabla.innerHTML += `
+          <tr>
+            <td>${m.id}</td>
+            <td>${m.codigo}</td>
+            <td>${m.nombre}</td>
+            <td>${m.localidad}</td>
+            <td>${m.direccion}</td>
+            <td>${municipioNombre}</td>
+            <td>
+              <button class="btn-editar" data-id="${m.id}">✏️ Editar</button>
+              <button class="btn-eliminar" data-id="${m.id}">🗑️ Eliminar</button>
+            </td>
+          </tr>`;
+      });
+
+      // ✏️ Editar
+      document.querySelectorAll(".btn-editar").forEach(btn => {
+        btn.addEventListener("click", async e => {
+          const id = e.target.dataset.id;
+          const resp = await fetch(`${API_URL}/${id}`, {
+            headers: { "Authorization": "Bearer " + token }
+          });
+          const m = await resp.json();
+
+          editandoId = id;
+          document.getElementById("codigo").value = m.codigo;
+          document.getElementById("nombre").value = m.nombre;
+          document.getElementById("localidad").value = m.localidad;
+          document.getElementById("direccion").value = m.direccion;
+          selectMunicipios.value = m.municipioId || "";
+          document.getElementById("modalTitulo").textContent = "Editar Manzana";
+          modal.style.display = "flex";
+        });
+      });
+
+      // 🗑️ Eliminar
+      document.querySelectorAll(".btn-eliminar").forEach(btn => {
+        btn.addEventListener("click", async e => {
+          const id = e.target.dataset.id;
+          if (confirm("¿Seguro que deseas eliminar esta manzana?")) {
+            const resp = await fetch(`${API_URL}/${id}`, {
+              method: "DELETE",
+              headers: { "Authorization": "Bearer " + token }
+            });
+            if (resp.ok) {
+              alert("✅ Manzana eliminada");
+              cargarManzanas();
+            } else {
+              alert("❌ Error al eliminar manzana");
+            }
+          }
+        });
+      });
+    }
+
+    // 💾 Guardar manzana
+    btnGuardar.addEventListener("click", async () => {
+      const codigo = document.getElementById("codigo").value.trim();
+      const nombre = document.getElementById("nombre").value.trim();
+      const localidad = document.getElementById("localidad").value.trim();
+      const direccion = document.getElementById("direccion").value.trim();
+      const municipioId = parseInt(selectMunicipios.value);
+
+      if (!codigo || !nombre || !localidad || !direccion || !municipioId) {
+        alert("Completa todos los campos");
+        return;
+      }
+
+      const metodo = editandoId ? "PUT" : "POST";
+      const url = editandoId ? `${API_URL}/${editandoId}` : API_URL;
+
+      const resp = await fetch(url, {
+        method: metodo,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({ codigo, nombre, localidad, direccion, municipioId })
+      });
+
+      if (resp.ok) {
+        alert(editandoId ? "✅ Manzana actualizada" : "✅ Manzana agregada");
+        modal.style.display = "none";
+        cargarManzanas();
+      } else {
+        alert("❌ Error al guardar manzana");
+      }
+    });
+
+    // 🚪 Cerrar sesión
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      localStorage.removeItem("token");
+      window.location.href = "index.html";
+    });
+
+    // 🚀 Inicialización
+    await cargarMunicipios();
+    await cargarManzanas();
+  });
+  </script>
+</body>
+</html>

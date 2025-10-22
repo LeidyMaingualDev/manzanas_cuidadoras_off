@@ -9,11 +9,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import java.util.Collection;
 import java.util.List;
 
-/**
- * Entidad que representa a un usuario en el sistema.
- * Implementa la interfaz {@link UserDetails} de Spring Security
- * para integrarse con el proceso de autenticación y autorización.
- */
+
 @Entity
 @Table(name = "users") // Define el nombre de la tabla en la BD
 @Getter // Genera automáticamente getters
@@ -56,42 +52,35 @@ public class User implements UserDetails {
 
     // --- Métodos de Spring Security ---
 
-    /**
-     * Devuelve la lista de roles (authorities) que tiene el usuario.
-     * Spring Security utiliza esto para verificar si puede acceder a un endpoint.
-     */
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 
-    /**
-     * Retorna el identificador del usuario en el contexto de Spring Security.
-     * En este caso se usa el email como nombre de usuario.
-     */
     @Override
     public String getUsername() {
         return email;
     }
 
-    // Métodos de verificación de estado de la cuenta
+
     @Override
     public boolean isAccountNonExpired() {
-        return true; // ¿La cuenta está expirada?
+        return true;
     }
 
     @Override
     public boolean isAccountNonLocked() {
-        return true; // ¿La cuenta está bloqueada?
+        return true;
     }
 
     @Override
     public boolean isCredentialsNonExpired() {
-        return true; // ¿Las credenciales son válidas?
+        return true;
     }
 
     @Override
     public boolean isEnabled() {
-        return true; // ¿La cuenta está habilitada?
+        return true;
     }
 }
